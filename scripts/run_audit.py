@@ -37,9 +37,8 @@ SEED = 7
 # score column -> display name. Order is the order used in every table and figure.
 DETECTORS = {
     "gpt2_logppl": "Perplexity (GPT-2)",
-    "qwen_logppl": "Perplexity (Qwen2.5-0.5B)",
-    "qwen_fastdetect": "Fast-DetectGPT (Qwen2.5-0.5B)",
-    "smol_binoculars": "Binoculars (SmolLM2-360M)",
+    "smol_fastdetect_x": "Fast-DetectGPT (SmolLM2)",
+    "smol_binoculars": "Binoculars (SmolLM2)",
     "roberta_openai": "RoBERTa, OpenAI 2019",
     "roberta_hc3": "RoBERTa, HC3 ChatGPT",
     "roberta_fakespot": "RoBERTa, Fakespot",
@@ -47,18 +46,37 @@ DETECTORS = {
     "tfidf_lr": "TF-IDF + LR (in-domain)",
 }
 KIND = {k: ("zero-shot" if k.split("_")[0] in ("gpt2", "qwen", "smol") else "supervised") for k in DETECTORS}
-EXTRA = ["gpt2_logrank", "gpt2_fastdetect", "qwen_logrank", "smol_logppl", "smol_logrank",
-         "smol_fastdetect", "smol_fastdetect_x"]
+# other statistics from the same forward passes, reported in table 1 only
+EXTRA = ["gpt2_logrank", "gpt2_fastdetect", "smol_logppl", "smol_logrank", "smol_fastdetect",
+         "qwen_logppl", "qwen_logrank", "qwen_fastdetect"]
 NATURAL_ELL_SHARE = 2244 / (2244 + 22451)      # share of ELL writers in PERSUADE before sampling
 TARGETS = (0.05, 0.01, 0.001)
 
 SUMMARY: list[str] = []
 
-# figure -> (title, subtitle). Titles state what the data showed; revise them if a
-# re-run on new detectors or data changes the picture.
+# figure -> (title, subtitle). Titles state what this run of the audit showed; if the
+# detectors or data change, re-read the tables and revise them.
 FIG_TITLES = {
-    "fig3b": ("False-positive rate by essay quality",
-              "PERSUADE human essays, binned by holistic score; threshold tuned to 5% on non-learners; 95% exact intervals."),
+    "fig1": ("Detectors with similar AUROC differ widely below a 1% false-positive rate",
+             "ROC curves on a log axis. Each curve separates AI essays from human essays written by one group."),
+    "fig2": ("Six detectors flag English learners less often than other students; two flag them more",
+             "False-positive rate at the threshold tuned to 1% on non-learners, exact 95% intervals; "
+             "the number is the English-learner rate."),
+    "fig3": ("Among English learners, most detectors flag the more proficient writers more often",
+             "ELLIPSE essays binned by human-rated proficiency, 95% exact intervals. "
+             "Dashed line: the 5% rate the threshold gives PERSUADE non-learners."),
+    "fig3b": ("Whether better essays are flagged more or less depends on the detector",
+              "PERSUADE human essays binned by holistic score, 95% exact intervals. "
+              "Dashed line: the 5% rate the threshold gives non-learners overall."),
+    "fig4": ("Reliability after Platt scaling, by writer group",
+             "Scaling fitted on non-learners and AI essays. Points below the dashed diagonal: "
+             "the stated probability of AI is too high."),
+    "fig5": ("When few essays are AI-written, a large share of flags are false",
+             "Share of flagged essays that are really AI, at the threshold tuned to a 1% false-positive rate on non-learners."),
+    "fig6": ("A {a} guarantee on average is not a {a} guarantee for each group",
+             "Realised false-positive rate over {reps} random calibration/test splits: mean and 5th-95th percentile range."),
+    "fig7": ("Simulated false-positive counts follow the law the theory predicts",
+             "alpha = 1%, detector: {det}. Theory: negative hypergeometric distribution of the count."),
 }
 
 
@@ -160,21 +178,15 @@ def section_discrimination(df: pd.DataFrame, dets: list[str]) -> None:
             fpr, tpr, _ = roc.roc_curve(ai[d].to_numpy(), negs.to_numpy())
             ax.step(np.maximum(fpr, 1e-4), tpr, where="post", color=plots.GROUP_COLOR[g])
         ax.axvline(0.01, color=plots.MUTED, lw=0.8, ls=(0, (3, 3)))
-        plots.percent_log_axis(ax, 1e-4, 1)
+        plots.percent_log_axis(ax, 1e-4, 1, decades_only=True)
         ax.set_ylim(0, 1.02)
         ax.yaxis.set_major_formatter(lambda v, _: f"{100 * v:.0f}%")
         ax.set_title(DETECTORS[d])
     axes[0].text(0.012, 0.04, "1% FPR", color=plots.MUTED, fontsize=7.5)
-    for ax in axes[-3:]:
-        ax.set_xlabel("False-positive rate (log scale)")
-    for ax in axes[::3]:
-        ax.set_ylabel("True-positive rate")
+    plots.label_grid(axes, "False-positive rate (log scale)", "True-positive rate")
     fig.tight_layout()
     plots.group_legend(fig)
-    plots.save(fig, FIGS / "fig1_roc_low_fpr.png",
-               "ROC curves on a log axis: the low false-positive corner is what matters",
-               "Each curve separates AI essays from human essays written by one group. "
-               "A lower orange curve means the detector is worse at clearing English learners.")
+    plots.save(fig, FIGS / "fig1_roc_low_fpr.png", *FIG_TITLES["fig1"])
 
 
 # ------------------------------------------------------------ 2. false positives by group
@@ -232,9 +244,7 @@ def section_group_fpr(df: pd.DataFrame, dets: list[str]) -> dict:
     ax.set_xlabel("Share of human-written essays flagged as AI (log scale)")
     fig.tight_layout()
     plots.group_legend(fig)
-    plots.save(fig, FIGS / "fig2_fpr_by_group.png",
-               "Tuned to flag 1% of mainstream writers, detectors flag far more English learners",
-               "False-positive rate with exact 95% intervals, PERSUADE essays; number shown is the English-learner rate.")
+    plots.save(fig, FIGS / "fig2_fpr_by_group.png", *FIG_TITLES["fig2"])
 
     # native 50% decision rule of the supervised detectors
     ai = df[df.corpus == "daigt"]
@@ -322,14 +332,11 @@ def section_quality(df: pd.DataFrame, dets: list[str], flags: dict) -> None:
         ax.plot(doses, [c.estimate for c in cps], "-o", color=plots.BLUE, mec="white", mew=1.2, ms=7)
         ax.axhline(0.05, color=plots.MUTED, lw=0.8, ls=(0, (3, 3)))
         ax.set_title(DETECTORS[d])
-        ax.set_ylim(0, None)
         ax.yaxis.set_major_formatter(lambda v, _: f"{100 * v:.0f}%")
-    for ax in axes[-3:]:
-        ax.set_xlabel("Human-rated essay quality (1-6)")
-    for ax in axes[::3]:
-        ax.set_ylabel("Flagged as AI")
+    axes[0].set_ylim(0, 1.06 * max(c.hi for _, cps in curves.values() for c in cps))
+    plots.label_grid(axes, "Human-rated essay quality (1-6)", "Flagged as AI")
     fig.tight_layout()
-    plots.save(fig, FIGS / "fig3b_quality.png", FIG_TITLES["fig3b"][0], FIG_TITLES["fig3b"][1])
+    plots.save(fig, FIGS / "fig3b_quality.png", *FIG_TITLES["fig3b"])
 
 
 # --------------------------------------------------- 4. dose-response on ELLIPSE
@@ -366,18 +373,11 @@ def section_dose_response(df: pd.DataFrame, dets: list[str]) -> None:
         ax.plot(doses, est, "-o", color=plots.ORANGE, mec="white", mew=1.2, ms=7)
         ax.axhline(0.05, color=plots.MUTED, lw=0.8, ls=(0, (3, 3)))
         ax.set_title(DETECTORS[d])
-        ax.set_ylim(0, None)
         ax.yaxis.set_major_formatter(lambda v, _: f"{100 * v:.0f}%")
-    axes[0].text(axes[0].get_xlim()[1], 0.05, "rate for non-learners: 5% ", color=plots.MUTED, fontsize=7.5,
-                 ha="right", va="bottom")
-    for ax in axes[-3:]:
-        ax.set_xlabel("Rated English proficiency (1-5)")
-    for ax in axes[::3]:
-        ax.set_ylabel("Flagged as AI")
+    axes[0].set_ylim(0, 1.06 * max(c.hi for _, cps in curves.values() for c in cps))
+    plots.label_grid(axes, "Rated English proficiency (1-5)", "Flagged as AI")
     fig.tight_layout()
-    plots.save(fig, FIGS / "fig3_dose_response.png",
-               "The less proficient the writer, the more often their own work is flagged",
-               "ELLIPSE essays by English learners, binned by human-rated proficiency; 95% exact intervals.")
+    plots.save(fig, FIGS / "fig3_dose_response.png", *FIG_TITLES["fig3"])
 
 
 # ------------------------------------------------------- 5. Liang et al. replication
@@ -460,15 +460,10 @@ def section_calibration(df: pd.DataFrame, dets: list[str], flags: dict) -> None:
         ax.set_ylim(-0.02, 1.02)
         ax.set_aspect("equal")
     axes[0].text(0.03, 0.92, "dashed: perfect calibration", color=plots.MUTED, fontsize=7.5)
-    for ax in axes[-3:]:
-        ax.set_xlabel("Stated probability of AI")
-    for ax in axes[::3]:
-        ax.set_ylabel("Share that really is AI")
+    plots.label_grid(axes, "Stated probability of AI", "Share that really is AI")
     fig.tight_layout()
     plots.group_legend(fig)
-    plots.save(fig, FIGS / "fig4_reliability.png",
-               "Calibrated for one population, overconfident for another",
-               "After Platt scaling on mainstream writers. Points below the diagonal: the stated probability of AI is too high.")
+    plots.save(fig, FIGS / "fig4_reliability.png", *FIG_TITLES["fig4"])
 
     # positive predictive value: what a flag means, by group and prevalence
     is_ell = (hum.group == "ell").to_numpy()
@@ -500,15 +495,10 @@ def section_calibration(df: pd.DataFrame, dets: list[str], flags: dict) -> None:
         ax.set_ylim(0, 1.02)
         ax.yaxis.set_major_formatter(lambda v, _: f"{100 * v:.0f}%")
         ax.set_title(DETECTORS[d])
-    for ax in axes[-3:]:
-        ax.set_xlabel("Share of essays that are AI-written")
-    for ax in axes[::3]:
-        ax.set_ylabel("Flags that are correct")
+    plots.label_grid(axes, "Share of essays that are AI-written", "Flags that are correct")
     fig.tight_layout()
     plots.group_legend(fig)
-    plots.save(fig, FIGS / "fig5_ppv.png",
-               "When few students cheat, most flags on English learners are false",
-               "Share of flagged essays that are really AI, at the threshold tuned to 1% FPR on mainstream writers.")
+    plots.save(fig, FIGS / "fig5_ppv.png", *FIG_TITLES["fig5"])
 
 
 # ----------------------------------------------------------------------- 7. conformal
@@ -579,9 +569,11 @@ def section_conformal(df: pd.DataFrame, dets: list[str]) -> None:
             ax.set_title(title)
             ax.grid(axis="y", visible=False)
             ax.set_xlabel("Realised false-positive rate (log scale)")
-        top = max(np.quantile(sim[d][(m, "ell", a)], 0.95) for d in dets for m in ("pooled", "mondrian"))
+        ends = [np.quantile(sim[d][(m, g, a)], [0.05, 0.95]) for d in dets for m in ("pooled", "mondrian")
+                for g in ("non_ell", "ell")]
+        lo, hi = min(e[0] for e in ends), max(e[1] for e in ends)
         for ax in axes:
-            plots.percent_log_axis(ax, a / 6, max(0.7, 0) if top > 0.3 else max(4 * a, 1.6 * top))
+            plots.percent_log_axis(ax, max(0.7 * lo, a / 30), max(4 * a, 1.5 * hi))
         axes[0].text(a, len(dets) - 0.45, f" guarantee: {a:.0%}", color=plots.MUTED, fontsize=7.5, va="bottom")
         axes[0].set_yticks(range(len(dets)), [DETECTORS[d] for d in dets][::-1])
         axes[0].tick_params(axis="y", labelsize=8.5, labelcolor=plots.INK)
@@ -589,8 +581,7 @@ def section_conformal(df: pd.DataFrame, dets: list[str]) -> None:
         fig.tight_layout()
         plots.group_legend(fig)
         plots.save(fig, FIGS / f"fig6_conformal_alpha{int(a * 100)}.png",
-                   f"A {a:.0%} guarantee on average is not a {a:.0%} guarantee for every group",
-                   f"Realised false-positive rate over {reps} random calibration/test splits: mean and 5th-95th percentile range.")
+                   FIG_TITLES["fig6"][0].format(a=f"{a:.0%}"), FIG_TITLES["fig6"][1].format(reps=reps))
 
     # (b) theory vs simulation: the exact law of the false-positive count
     d0 = dets[0]
@@ -622,8 +613,7 @@ def section_conformal(df: pd.DataFrame, dets: list[str]) -> None:
     axes[0].set_ylabel("Probability")
     fig.tight_layout()
     plots.save(fig, FIGS / "fig7_theory_vs_simulation.png",
-               "The guarantee is exact: simulated false-positive counts follow the predicted law",
-               f"alpha = 1%, detector: {DETECTORS[d0]}. Theory: negative hypergeometric distribution of the count.", )
+               FIG_TITLES["fig7"][0], FIG_TITLES["fig7"][1].format(det=DETECTORS[d0]))
     emit("7b_theory_check", "7b. Exactness check: false-positive counts vs the negative hypergeometric law", pd.DataFrame(rows),
          f"alpha = 1%, detector = {DETECTORS[d0]}; any detector gives the same law, because the guarantee does not depend on the scores.")
 
@@ -652,29 +642,33 @@ def section_conformal(df: pd.DataFrame, dets: list[str]) -> None:
     emit("7d_sample_size", "7d. Human essays needed per group before any essay can be flagged", pd.DataFrame(rows))
 
     # (d) classrooms: false discovery rate with Benjamini-Hochberg
+    # The FDR bound averages over calibration sets, so every simulated class gets a fresh
+    # random calibration half; its essays are drawn from the other half.
     rows = []
-    cal_m = lambda x: x[x.split == "cal"]
-    tst = lambda x: x[x.split == "test"]
     m_class, n_ai, n_classes, q = 30, 6, 2000, 0.10
+    labels = {"fixed": "fixed threshold (pooled 1%)", "pooled_bh": "pooled p-values + BH 10%",
+              "mondrian_bh": "group-wise p-values + BH 10%"}
     for d in dets:
-        c_ne, c_el = cal_m(ne)[d].to_numpy(), cal_m(el)[d].to_numpy()
-        t_ne, t_el, t_ai = tst(ne)[d].to_numpy(), tst(el)[d].to_numpy(), tst(ai)[d].to_numpy()
-        pool = natural_pool(c_ne, c_el, rng)
-        fixed = cf.conformal_threshold(pool, 0.01)
+        s_ne, s_el, s_ai = ne[d].to_numpy(), el[d].to_numpy(), ai[d].to_numpy()
         for ell_share in (NATURAL_ELL_SHARE, 0.5):
-            acc = {m: {"fdp": [], "power": [], "fa_ne": 0, "fa_el": 0, "any": 0} for m in ("fixed", "pooled_bh", "mondrian_bh")}
+            acc = {m: {"fdp": [], "power": [], "fa_ne": 0, "fa_el": 0, "any": 0} for m in labels}
             tot_ne = tot_el = 0
             for _ in range(n_classes):
+                p_ne, p_el = rng.permutation(len(s_ne)), rng.permutation(len(s_el))
+                c_ne, t_ne = s_ne[p_ne[: len(s_ne) // 2]], s_ne[p_ne[len(s_ne) // 2:]]
+                c_el, t_el = s_el[p_el[: len(s_el) // 2]], s_el[p_el[len(s_el) // 2:]]
+                pool = natural_pool(c_ne, c_el, rng)
                 n_h = m_class - n_ai
                 n_e = rng.binomial(n_h, ell_share)
-                s = np.r_[rng.choice(t_ne, n_h - n_e), rng.choice(t_el, n_e), rng.choice(t_ai, n_ai)]
+                sc = np.r_[rng.choice(t_ne, n_h - n_e, replace=False), rng.choice(t_el, n_e, replace=False),
+                           rng.choice(s_ai, n_ai, replace=False)]
                 grp = np.r_[np.zeros(n_h - n_e, int), np.ones(n_e, int), np.full(n_ai, 2)]
                 tot_ne, tot_el = tot_ne + n_h - n_e, tot_el + n_e
-                p_pool = cf.conformal_pvalues(pool, s)
                 # an AI essay is ranked within the group of the student who submitted it
                 as_ell = np.r_[np.zeros(n_h - n_e, bool), np.ones(n_e, bool), rng.random(n_ai) < ell_share]
-                p_mon = np.where(as_ell, cf.conformal_pvalues(c_el, s), cf.conformal_pvalues(c_ne, s))
-                decisions = {"fixed": s > fixed, "pooled_bh": cf.benjamini_hochberg(p_pool, q),
+                p_mon = np.where(as_ell, cf.conformal_pvalues(c_el, sc), cf.conformal_pvalues(c_ne, sc))
+                decisions = {"fixed": sc > cf.conformal_threshold(pool, 0.01),
+                             "pooled_bh": cf.benjamini_hochberg(cf.conformal_pvalues(pool, sc), q),
                              "mondrian_bh": cf.benjamini_hochberg(p_mon, q)}
                 for mname, rej in decisions.items():
                     fa = rej & (grp < 2)
@@ -683,8 +677,6 @@ def section_conformal(df: pd.DataFrame, dets: list[str]) -> None:
                     acc[mname]["fa_ne"] += int((rej & (grp == 0)).sum())
                     acc[mname]["fa_el"] += int((rej & (grp == 1)).sum())
                     acc[mname]["any"] += int(fa.any())
-            labels = {"fixed": "fixed threshold (pooled 1%)", "pooled_bh": "pooled p-values + BH 10%",
-                      "mondrian_bh": "group-wise p-values + BH 10%"}
             for mname, r in acc.items():
                 rows.append({
                     "detector": DETECTORS[d], "ELL share of class": pct(ell_share, 0), "method": labels[mname],
@@ -695,8 +687,10 @@ def section_conformal(df: pd.DataFrame, dets: list[str]) -> None:
                     "false accusations per 1,000 ELL": f"{1000 * r['fa_el'] / max(tot_el, 1):.1f}",
                 })
     emit("7e_classroom_fdr", "7e. Screening a class of 30 essays (6 AI-written): false discovery rate", pd.DataFrame(rows),
-         f"{n_classes:,} simulated classes per row, essays resampled from the test half; calibration on the other half. "
-         "Benjamini-Hochberg at q = 10% on conformal p-values bounds the expected share of accusations that are false.")
+         f"{n_classes:,} simulated classes per row, each with its own random calibration half. Benjamini-Hochberg at "
+         f"q = 10% on conformal p-values bounds the expected share of accusations that are false by "
+         f"q x (share of human essays) = {q * (m_class - n_ai) / m_class:.0%}, provided the class is exchangeable with "
+         "the calibration set.")
 
     # (e) does the guarantee transfer to new populations?
     li = df[(df.corpus == "liang") & (df.label == 0)]
