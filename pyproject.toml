@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "detaudit"
+version = "0.1.0"
+description = "A statistical audit of AI-text detectors: low-FPR performance, group bias, calibration, conformal guarantees"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+# needed only to (re)score essays with the detectors
+detectors = ["torch", "transformers", "scikit-learn", "huggingface_hub", "tqdm"]
+# reference implementations the from-scratch statistics are tested against
+test = ["pytest", "scipy", "scikit-learn", "statsmodels"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

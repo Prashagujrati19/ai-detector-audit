@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+logs/
+
+# raw downloads and essay text are rebuilt by scripts/download_data.py + build_corpus.py
+data/raw/
+data/corpus.parquet
+data/scores/_parts/
