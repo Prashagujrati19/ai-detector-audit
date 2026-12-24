@@ -52,15 +52,28 @@ def group_legend(fig, groups=("non_ell", "ell"), extra: list | None = None) -> N
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, y), ncols=len(handles), borderaxespad=0.0)
 
 
-def percent_log_axis(ax, lo: float, hi: float) -> None:
+def percent_log_axis(ax, lo: float, hi: float, decades_only: bool = False) -> None:
     """Log x-axis labelled in plain percentages, with no minor-tick labels."""
     from matplotlib.ticker import NullFormatter
 
-    ticks = [t for t in (1e-4, 3e-4, 1e-3, 3e-3, 0.01, 0.03, 0.1, 0.3, 1.0) if lo <= t <= hi]
+    candidates = (1e-4, 1e-3, 0.01, 0.1, 1.0) if decades_only else (1e-4, 3e-4, 1e-3, 3e-3, 0.01, 0.03, 0.1, 0.3, 1.0)
+    ticks = [t for t in candidates if lo <= t <= hi]
     ax.set_xscale("log")
     ax.set_xlim(lo, hi)
     ax.set_xticks(ticks, [f"{100 * t:g}%" for t in ticks])
     ax.xaxis.set_minor_formatter(NullFormatter())
+
+
+def label_grid(axes: list, xlabel: str, ylabel: str, ncols: int = 3) -> None:
+    """Axis labels for a facet grid whose last row may be incomplete: the x label and tick
+    labels go on the lowest visible panel of each column, the y label on the first column."""
+    for col in range(ncols):
+        column = axes[col::ncols]
+        if column:
+            column[-1].set_xlabel(xlabel)
+            column[-1].tick_params(labelbottom=True)
+    for ax in axes[::ncols]:
+        ax.set_ylabel(ylabel)
 
 
 def save(fig, path: Path, title: str, subtitle: str = "") -> None:
