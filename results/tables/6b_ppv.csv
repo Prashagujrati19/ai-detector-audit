@@ -1,0 +1,9 @@
+detector,TPR,"PPV non-ELL, 2% AI","PPV non-ELL, 5% AI","PPV non-ELL, 10% AI","PPV non-ELL, 25% AI","PPV non-ELL, 50% AI","PPV ELL, 2% AI","PPV ELL, 5% AI","PPV ELL, 10% AI","PPV ELL, 25% AI","PPV ELL, 50% AI"
+Perplexity (GPT-2),63.4%,56%,77%,87%,95%,98%,64%,82%,91%,97%,99%
+Fast-DetectGPT (SmolLM2),72.5%,60%,79%,89%,96%,99%,72%,87%,93%,98%,99%
+Binoculars (SmolLM2),74.4%,59%,79%,89%,96%,99%,71%,86%,93%,98%,99%
+"RoBERTa, OpenAI 2019",60.7%,56%,76%,87%,95%,98%,87%,95%,97%,99%,100%
+"RoBERTa, HC3 ChatGPT",38.7%,44%,67%,81%,93%,97%,69%,85%,92%,97%,99%
+"RoBERTa, Fakespot",98.2%,67%,84%,92%,97%,99%,87%,94%,97%,99%,100%
+RADAR,30.6%,38%,61%,77%,91%,97%,26%,47%,66%,85%,94%
+TF-IDF + LR (in-domain),92.8%,65%,83%,91%,97%,99%,51%,73%,85%,94%,98%

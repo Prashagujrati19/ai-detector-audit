@@ -1,0 +1,9 @@
+detector,"ECE, as shipped","ECE after Platt, non-ELL class","Brier, non-ELL class","mean P(AI) on human essays, non-ELL","humans given P(AI) >= 90%, non-ELL","ECE after Platt, ELL class","Brier, ELL class","mean P(AI) on human essays, ELL","humans given P(AI) >= 90%, ELL","ECE after isotonic, non-ELL class"
+Perplexity (GPT-2),no probability,5.1%,0.0978,15.5%,0.15%,4.6%,0.0795,8.3%,0.00%,0.8%
+Fast-DetectGPT (SmolLM2),no probability,7.0%,0.0923,15.3%,0.00%,7.0%,0.0851,12.7%,0.00%,0.2%
+Binoculars (SmolLM2),no probability,6.4%,0.0853,14.2%,0.00%,6.1%,0.0792,11.9%,0.00%,0.3%
+"RoBERTa, OpenAI 2019",11.7%,6.1%,0.1073,16.2%,1.37%,6.5%,0.0870,13.7%,0.27%,1.2%
+"RoBERTa, HC3 ChatGPT",17.2%,11.8%,0.1527,24.1%,0.00%,11.7%,0.1365,21.2%,0.00%,0.6%
+"RoBERTa, Fakespot",4.1%,0.4%,0.0101,1.5%,0.33%,0.7%,0.0053,0.4%,0.00%,0.2%
+RADAR,17.7%,2.9%,0.1193,18.4%,0.45%,2.7%,0.1247,19.6%,1.16%,1.3%
+TF-IDF + LR (in-domain),no probability,0.2%,0.0235,3.5%,0.35%,1.9%,0.0304,6.3%,0.18%,0.2%

@@ -1,0 +1,9 @@
+corpus,label,group,essays,median_words
+daigt,1,ai,6698,337
+ellipse,0,ell,3470,402
+liang,0,cs224n,145,165
+liang,0,toefl,90,104
+liang,0,us_college,70,632
+liang,1,ai,439,116
+persuade,0,ell,2244,328
+persuade,0,non_ell,12000,380

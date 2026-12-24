@@ -1,0 +1,16 @@
+generator,n,Perplexity (GPT-2),Fast-DetectGPT (SmolLM2),Binoculars (SmolLM2),"RoBERTa, OpenAI 2019","RoBERTa, HC3 ChatGPT","RoBERTa, Fakespot",RADAR,TF-IDF + LR (in-domain)
+chat_gpt_moth,500,13%,31%,50%,21%,31%,100%,46%,98%
+darragh_claude_v6,500,0%,1%,2%,0%,1%,97%,0%,94%
+falcon_180b_v1,500,89%,90%,95%,81%,69%,100%,64%,96%
+darragh_claude_v7,500,0%,2%,3%,0%,1%,97%,0%,94%
+kingki19_palm,500,100%,100%,100%,100%,52%,100%,6%,69%
+llama2_chat,500,88%,100%,100%,69%,27%,100%,22%,100%
+mistral7binstruct_v1,500,100%,100%,100%,98%,87%,100%,67%,100%
+llama_70b_v1,500,84%,100%,100%,79%,47%,95%,30%,88%
+mistral7binstruct_v2,500,91%,88%,90%,94%,81%,98%,81%,93%
+radek_500,500,42%,68%,68%,22%,15%,100%,2%,100%
+NousResearch/Llama-2-7b-chat-hf,400,57%,92%,93%,62%,33%,99%,21%,100%
+mistralai/Mistral-7B-Instruct-v0.1,396,97%,95%,96%,98%,66%,100%,25%,100%
+cohere-command,350,74%,95%,97%,76%,27%,97%,48%,77%
+palm-text-bison1,349,100%,98%,99%,100%,14%,100%,33%,85%
+radekgpt4,200,0%,17%,4%,0%,0%,82%,0%,100%

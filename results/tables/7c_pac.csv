@@ -1,0 +1,9 @@
+group,n calibration,alpha,conformal rank k,P(true FPR <= alpha),95th pct of true FPR,PAC rank (delta = 5%),expected FPR at PAC rank
+non-ELL,6000,5.0%,300,51%,5.470%,272,4.533%
+non-ELL,6000,1.0%,60,52%,1.220%,48,0.800%
+non-ELL,6000,0.5%,30,52%,0.658%,21,0.350%
+non-ELL,6000,0.1%,6,55%,0.175%,2,0.033%
+ELL,1122,5.0%,56,52%,6.098%,44,3.918%
+ELL,1122,1.0%,11,57%,1.507%,6,0.534%
+ELL,1122,0.5%,5,66%,0.814%,2,0.178%
+ELL,1122,0.1%,1,67%,0.267%,impossible,n/a

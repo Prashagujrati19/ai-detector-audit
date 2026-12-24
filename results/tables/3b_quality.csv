@@ -1,0 +1,9 @@
+detector,score 1-2 (n=3477),score 3 (n=4238),score 4 (n=3158),score 5-6 (n=1962),trend z,trend p
+Perplexity (GPT-2),1.4%,4.0%,8.5%,5.6%,+10.9,<1e-15
+Fast-DetectGPT (SmolLM2),3.3%,5.9%,6.0%,3.7%,+1.7,0.085
+Binoculars (SmolLM2),5.5%,6.3%,3.7%,1.4%,-7.7,1.8e-14
+"RoBERTa, OpenAI 2019",5.6%,4.4%,4.2%,3.6%,-3.5,4.1e-04
+"RoBERTa, HC3 ChatGPT",3.0%,4.4%,5.4%,7.5%,+7.8,5.7e-15
+"RoBERTa, Fakespot",2.2%,4.0%,4.9%,8.6%,+10.9,<1e-15
+RADAR,9.2%,4.3%,3.5%,2.3%,-12.0,<1e-15
+TF-IDF + LR (in-domain),8.8%,3.7%,3.4%,8.9%,-2.2,0.031
